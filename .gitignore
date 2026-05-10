@@ -1,0 +1,14 @@
+﻿**/bin/
+**/obj/
+**/*.user
+**/*.suo
+.vs/
+*.log
+InventoryAPI/appsettings.json
+InventoryAPI/appsettings.Development.json
+**/node_modules/
+**/dist/
+**/.env
+**/.env.local
+.DS_Store
+Thumbs.db
