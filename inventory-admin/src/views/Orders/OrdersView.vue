@@ -150,13 +150,18 @@
                             </tfoot>
                         </table>
                     </div>
-                    <div class="modal-footer" v-if="selectedOrder.status === 'Pending'">
+                    <div class="modal-footer">
+                        <button class="btn btn-outline-secondary btn-sm"
+                                @click="handleDownloadInvoice(selectedOrder)">
+                            📄 Download Invoice
+                        </button>
                         <button v-if="auth.isAdmin"
                                 class="btn btn-outline-danger btn-sm"
                                 @click="handleCancel(selectedOrder); selectedOrder = null">
                             Cancel Order
                         </button>
-                        <button class="btn btn-success btn-sm"
+                        <button v-if="selectedOrder.status === 'Pending'"
+                                class="btn btn-success btn-sm"
                                 @click="handleFulfil(selectedOrder); selectedOrder = null">
                             Mark as Fulfilled
                         </button>
@@ -333,13 +338,14 @@
 <script setup lang="ts">
     import { ref, computed, onMounted } from 'vue'
     import { useToast } from 'vue-toastification'
-    import { getOrders, createOrder, fulfilOrder, cancelOrder } from '../../api/orders'
+    import { getOrders, createOrder, fulfilOrder, cancelOrder, downloadInvoice } from '../../api/orders'
     import { getProducts } from '../../api/products'
     import { getCustomers } from '../../api/customers'
     import type { Order, Product, Customer } from '../../types'
     import { getActiveBundles } from '../../api/bundles'
     import type { Bundle } from '../../types'
     import { useAuthStore } from '../../stores/auth'
+
 
     const toast = useToast()
     const auth = useAuthStore()
@@ -395,6 +401,15 @@
         })
         return total
     })
+
+    const handleDownloadInvoice = async (o: Order) => {
+        try {
+            await downloadInvoice(o.id)
+            toast.success('Invoice downloaded!')
+        } catch {
+            toast.error('Failed to download invoice')
+        }
+    }
 
     const orderTotal = (o: Order) =>
         o.orderItems.reduce((sum, i) => sum + i.quantity * (i.unitPrice - (i.discountAmount ?? 0)), 0)

@@ -12,3 +12,17 @@ export const getStockValue = () =>
 
 export const getActivity = (count = 20) =>
     client.get<StockMovement[]>('/reports/activity', { params: { count } })
+
+export const downloadStockReport = async () => {
+    const token = localStorage.getItem('token')
+    const res = await fetch('https://localhost:7219/api/reports/stock-export', {
+        headers: { 'Authorization': `Bearer ${token}` }
+    })
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `StockReport-${new Date().toISOString().slice(0, 10)}.xlsx`
+    a.click()
+    URL.revokeObjectURL(url)
+}

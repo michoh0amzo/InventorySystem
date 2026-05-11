@@ -1,6 +1,13 @@
 <template>
     <div class="p-4">
-        <h4 class="fw-semibold mb-4">Dashboard</h4>
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 class="fw-semibold mb-0">Dashboard</h4>
+            <button v-if="auth.isAdmin"
+                    class="btn btn-outline-secondary btn-sm"
+                    @click="handleExportStock">
+                📊 Export Stock Report
+            </button>
+        </div>
 
         <!-- KPI Cards -->
         <!-- Full revenue cards — Admin only -->
@@ -172,13 +179,24 @@
     import { getLowStock } from '../../api/products'
     import type { SummaryReport, TopProduct, StockMovement, Product } from '../../types'
     import { useAuthStore } from '../../stores/auth'
+    import { downloadStockReport } from '../../api/reports'
+    import { useToast } from 'vue-toastification'
 
     const summary = ref<SummaryReport | null>(null)
     const topProducts = ref<TopProduct[]>([])
     const activity = ref<StockMovement[]>([])
     const lowStock = ref<Product[]>([])
     const auth = useAuthStore()
+    const toast = useToast()
 
+    const handleExportStock = async () => {
+        try {
+            await downloadStockReport()
+            toast.success('Stock report downloaded!')
+        } catch {
+            toast.error('Failed to download report')
+        }
+    }
 
     const fmt = (n?: number) =>
         `$${(n ?? 0).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`

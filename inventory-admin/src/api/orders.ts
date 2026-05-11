@@ -23,3 +23,17 @@ export const getStockMovements = (productId?: number) =>
     client.get<StockMovement[]>('/orders/stock-movements', {
         params: productId ? { productId } : undefined
     })
+
+export const downloadInvoice = async (id: number) => {
+    const token = localStorage.getItem('token')
+    const res = await fetch(`https://localhost:7219/api/orders/${id}/invoice`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+    })
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `Invoice-${id}.pdf`
+    a.click()
+    URL.revokeObjectURL(url)
+}

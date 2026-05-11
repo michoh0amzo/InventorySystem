@@ -1,8 +1,13 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using InventoryAPI.Documents;
 using InventoryAPI.DTOs;
 using InventoryAPI.Models;
 using InventoryAPI.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using QuestPDF.Infrastructure;
+using QuestPDF.Fluent;
+using QuestPDF.Infrastructure;
+using InventoryAPI.Documents;
 
 namespace InventoryAPI.Controllers
 {
@@ -72,5 +77,20 @@ namespace InventoryAPI.Controllers
         public async Task<ActionResult<IEnumerable<StockMovement>>> GetStockMovements(
             [FromQuery] int? productId, CancellationToken ct)
             => Ok(await _orderService.GetStockMovementsAsync(productId, ct));
+
+        // GET: api/orders/5/invoice
+        [HttpGet("{id}/invoice")]
+        public async Task<IActionResult> GetInvoice(int id, CancellationToken ct)
+        {
+            var order = await _orderService.GetByIdAsync(id, ct);
+            if (order == null) return NotFound();
+
+            QuestPDF.Settings.License = LicenseType.Community;
+
+            var document = new InvoiceDocument(order);
+            var pdf = document.GeneratePdf();
+
+            return File(pdf, "application/pdf", $"Invoice-{id}.pdf");
+        }
     }
 }
