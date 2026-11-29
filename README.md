@@ -23,7 +23,6 @@ $env:ConnectionStrings__DefaultConnection = "Host=localhost;Database=inventory;U
 $env:Jwt__Key = "REPLACE_WITH_A_RANDOM_SECRET_OF_AT_LEAST_32_BYTES"
 $env:Jwt__Issuer = "InventoryAPI"
 $env:Jwt__Audience = "InventoryAdmin"
-dotnet tool restore
 dotnet ef database update --project InventoryAPI
 dotnet run --project InventoryAPI
 ```
@@ -42,7 +41,7 @@ Set VITE_API_URL in a local .env file if the backend URL differs from https://lo
 
 ## Smart receiving
 
-Use a keyboard-wedge 2D USB/Bluetooth scanner configured to send Enter after each scan. Open Inventory, focus the scanner field, scan, review and confirm.
+Use a keyboard-wedge 2D USB/Bluetooth scanner configured to send Enter after each scan. Open Smart Receiving, focus the scanner field, scan, review and confirm.
 
 - A known standard barcode receives one unit.
 - A structured shipment QR can register new products and receive multiple product lines.
@@ -58,6 +57,16 @@ Example QR payload (use only test data):
 
 Optional fields per line: categoryId, supplierId, brandId, departmentId. These must reference existing records. Price is the selling price, not purchase cost.
 
-## Release status
+## Supplier shipments
 
-Release candidate under development. Build, database integration, role authorization, concurrent receiving, supplier label generation and physical scanner testing are required before production use. Password reset is disabled until secure email delivery is configured.
+Create a purchase order, assign a supplier and have the supplier confirm it in the portal. The supplier can print a locally generated QR label or copy its reference. Scan the label in Smart Receiving and confirm the quantities. Receipt updates stock, movement history and purchase order status together.
+
+## Access control
+
+Admin and Staff use the management workspace; suppliers use their own portal. Staff and supplier passwords can be reset by an administrator after password verification. Public self-service password recovery requires a secure email delivery implementation and is disabled.
+
+## Release validation
+
+The original structured receiving flow, product search, supplier confirmation and QR generation have been exercised locally. Physical USB/Bluetooth scanners have not been tested. The scanner input is designed for keyboard-wedge devices that send Enter after a scan.
+
+Full integration, authorization and concurrency regression testing is required before production deployment. Use a separate test database and fictional records for demonstrations.
