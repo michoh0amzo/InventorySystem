@@ -7,7 +7,7 @@ namespace InventoryAPI.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize]
+    [Authorize(Roles = "Admin,Staff")]
     public class PromotionsController : ControllerBase
     {
         private readonly IPromotionService _service;
