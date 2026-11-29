@@ -127,6 +127,10 @@ namespace InventoryAPI.Services
             if (request.Status != SupplierRequestStatus.Pending)
                 return (false, "This request has already been reviewed.");
 
+            // Require a unique password before approving a supplier.
+            if (dto.Approved && (string.IsNullOrWhiteSpace(dto.PortalPassword) || dto.PortalPassword.Length < 12))
+                return (false, "A unique password of at least 12 characters is required.");
+
             request.Status = dto.Approved
                 ? SupplierRequestStatus.Approved
                 : SupplierRequestStatus.Rejected;
@@ -148,7 +152,7 @@ namespace InventoryAPI.Services
                 await _db.SaveChangesAsync();
 
                 // Create portal account
-                var password = dto.PortalPassword ?? "Supplier123!";
+                var password = dto.PortalPassword!;
                 var user = new IdentityUser
                 {
                     UserName = request.CompanyName.Replace(" ", "").ToLower(),
