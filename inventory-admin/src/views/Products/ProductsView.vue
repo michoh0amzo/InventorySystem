@@ -529,7 +529,7 @@
             barcode: scanResult.value?.barcode ?? '',
             name: '', description: '', price: 0,
             initialStock: 0, lowStockThreshold: 5, sku: '',
-            categoryId: undefined, supplierId: undefined
+            categoryId: undefined, supplierId: undefined, departmentId: undefined, brandId: undefined
         }
         closeScanner()
         showRegisterForm.value = true
