@@ -1,4 +1,5 @@
-﻿using System.Security.Claims;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Security.Claims;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authorization;
@@ -78,6 +79,7 @@ namespace InventoryAPI.Controllers
             [Required] string CurrentAdminPassword);
 
         // Reset a staff or supplier password after verifying the administrator.
+        [EnableRateLimiting("account")]
         [HttpPost("admin-reset-password")]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> AdminResetPassword(
