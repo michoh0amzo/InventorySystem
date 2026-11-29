@@ -148,13 +148,13 @@ const customerOrders = ref<Order[]>([])
 
 const form = ref({ name: '', phone: '', email: '', address: '' })
 
-const filtered = computed(() =>
-  customers.value.filter(c =>
-    c.name.toLowerCase().includes(search.value.toLowerCase()) ||
-    c.email?.toLowerCase().includes(search.value.toLowerCase()) ||
-    c.phone?.includes(search.value)
+// Match customer details using a trimmed, case-insensitive query.
+const filtered = computed(() => {
+  const term = search.value.trim().toLowerCase()
+  return customers.value.filter(c =>
+    [c.name, c.email, c.phone, c.address].some(value => (value ?? '').toLowerCase().includes(term))
   )
-)
+})
 
 onMounted(async () => {
   try {
