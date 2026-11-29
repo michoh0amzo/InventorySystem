@@ -6,8 +6,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuestPDF.Infrastructure;
 using QuestPDF.Fluent;
-using QuestPDF.Infrastructure;
-using InventoryAPI.Documents;
 
 namespace InventoryAPI.Controllers
 {
