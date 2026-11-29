@@ -65,7 +65,7 @@ namespace InventoryAPI.Services
         private async Task<AuthResponseDTO> GenerateTokenAsync(IdentityUser user)
         {
             var roles = await _userManager.GetRolesAsync(user);
-            var role = roles.FirstOrDefault() ?? "Staff";
+            var role = roles.FirstOrDefault() ?? "Viewer";
 
             var key = new SymmetricSecurityKey(
                 Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
