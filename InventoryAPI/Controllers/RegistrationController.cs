@@ -88,12 +88,11 @@ namespace InventoryAPI.Controllers
         // POST: api/registration/forgot-password
         // Public — request password reset token
         [HttpPost("forgot-password")]
-        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDTO dto)
+        public IActionResult ForgotPassword([FromBody] ForgotPasswordDTO dto)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
-            var (success, token) = await _service.ForgotPasswordAsync(dto);
-            // In production: send email. For now return token for testing
-            return Ok(new { message = "If this email exists you will receive a reset token.", token });
+            // Reset delivery must be configured before enabling this endpoint.
+            return StatusCode(503, new { message = "Password reset is currently unavailable. Contact an administrator." });
         }
 
         // POST: api/registration/reset-password
