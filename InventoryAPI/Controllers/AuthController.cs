@@ -17,6 +17,7 @@ namespace InventoryAPI.Controllers
         }
 
         // POST: api/auth/register
+        [Authorize(Roles = "Admin")]
         [HttpPost("register")]
         public async Task<ActionResult<AuthResponseDTO>> Register([FromBody] RegisterDTO dto)
         {
