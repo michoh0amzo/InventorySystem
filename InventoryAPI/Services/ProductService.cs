@@ -149,7 +149,7 @@ namespace InventoryAPI.Services
             {
                 _context.StockMovements.Add(new StockMovement
                 {
-                    ProductId = product.Id,
+                    Product = product,
                     QuantityChanged = dto.InitialStock,
                     Date = DateTime.UtcNow,
                     Reason = "Initial Stock — Barcode Registration"
