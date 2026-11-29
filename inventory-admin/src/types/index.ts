@@ -30,6 +30,7 @@ export interface Supplier {
     phone?: string
     email?: string
     address?: string
+    products?: Product[]
 }
 
 export interface Customer {
