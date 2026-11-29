@@ -27,6 +27,14 @@ public class ReceivingController(AppDbContext db) : ControllerBase
     {
         var code = request.Code?.Trim() ?? "";
         if (code.Length is 0 or > 20000) return BadRequest("Invalid scan length.");
+        // Purchase order labels resolve against the current order in the database.
+        if (code.StartsWith("INV-PO:", StringComparison.Ordinal))
+        {
+            if (!int.TryParse(code[7..], out var orderId) || orderId <= 0)
+                return BadRequest("Invalid purchase order label.");
+            return await ReceivePurchaseOrder(orderId, request.Confirm, ct);
+        }
+
         Receipt? receipt;
         var structured = code.StartsWith('{');
         try
@@ -93,5 +101,50 @@ public class ReceivingController(AppDbContext db) : ControllerBase
         catch (Npgsql.PostgresException ex) when (ex.SqlState == "40001")
         { return Conflict("Concurrent stock update. Scan again."); }
         return Ok(new { receipt.ReceiptId, items = preview, received = true });
+    }
+
+    private async Task<IActionResult> ReceivePurchaseOrder(int id, bool confirm, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var order = await db.PurchaseOrders.Include(x => x.Items).ThenInclude(x => x.Product)
+            .SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (order is null) return NotFound("Purchase order not found.");
+        if (order.Status != PurchaseOrderStatus.Pending)
+            return Conflict("Purchase order is already received or cancelled.");
+        if (order.SupplierConfirmed != true)
+            return BadRequest("Supplier must confirm the purchase order first.");
+        if (order.Items.Count == 0) return BadRequest("Purchase order has no items.");
+
+        // Combine repeated product lines before checking the final stock.
+        var preview = new List<object>();
+        foreach (var group in order.Items.GroupBy(x => x.ProductId))
+        {
+            var product = group.First().Product;
+            var quantity = group.Sum(x => (long)x.Quantity);
+            if (product is null || group.Any(x => x.Quantity <= 0) ||
+                quantity <= 0 || quantity + product.Stock > int.MaxValue)
+                return BadRequest("Invalid product or quantity in purchase order.");
+            preview.Add(new { product.Name, barcode = product.Barcode ?? $"PO-{id}-{product.Id}",
+                product.SKU, product.Price, currentStock = product.Stock, quantity,
+                resultingStock = product.Stock + quantity, isNew = false });
+            if (!confirm) continue;
+            product.Stock += (int)quantity;
+            db.StockMovements.Add(new StockMovement { ProductId = product.Id,
+                QuantityChanged = (int)quantity, Date = DateTime.UtcNow,
+                Reason = $"Purchase Order #{id} Received" });
+        }
+
+        if (!confirm) return Ok(new { receiptId = $"PO-{id}", items = preview, received = false });
+        order.Status = PurchaseOrderStatus.Received;
+        order.ReceivedDate = DateTime.UtcNow;
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+        catch (DbUpdateException) { return Conflict("Purchase order or stock changed. Scan again."); }
+        catch (Npgsql.PostgresException ex) when (ex.SqlState == "40001")
+        { return Conflict("Concurrent stock update. Scan again."); }
+        return Ok(new { receiptId = $"PO-{id}", items = preview, received = true });
     }
 }
