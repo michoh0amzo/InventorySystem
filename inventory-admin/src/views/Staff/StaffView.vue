@@ -156,14 +156,15 @@
                                    class="form-control"
                                    placeholder="Optional notes" />
                         </div>
-                        <div class="mb-3" v-if="reviewApproving">
+                        <div class="mb-3" >
                             <label class="form-label fw-medium" style="font-size:13px;">
-                                Portal password (leave blank for default: Supplier123!)
+                                Portal password (required for approval, minimum 12 characters)
                             </label>
                             <input v-model="reviewForm.portalPassword"
-                                   type="text"
+                                   type="password"
+                                   autocomplete="new-password"
                                    class="form-control"
-                                   placeholder="Supplier123!" />
+                                   placeholder="Unique strong password" />
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -200,7 +201,6 @@ const activeTab = ref('Create Staff')
 const requests = ref<any[]>([])
 const showReview = ref(false)
 const selectedRequest = ref<any>(null)
-const reviewApproving = ref(false)
 const reviewLoading = ref(false)
 const staffLoading = ref(false)
 const passwordLoading = ref(false)
@@ -273,7 +273,10 @@ const openReview = (r: any) => {
 }
 
 const handleReview = async (approved: boolean) => {
-  reviewApproving.value = approved
+  if (approved && reviewForm.value.portalPassword.length < 12) {
+    toast.error('Enter a unique portal password of at least 12 characters')
+    return
+  }
   reviewLoading.value = true
   try {
     await reviewSupplierRequest(selectedRequest.value.id, {
