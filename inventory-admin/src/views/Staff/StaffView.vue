@@ -81,6 +81,21 @@
             </div>
         </div>
 
+        <!-- Administrator-assisted password reset -->
+        <div v-if="activeTab === 'Reset Account'" class="card p-3" style="max-width:500px;">
+            <h6>Reset staff or supplier password</h6>
+            <p class="small text-muted">Verify your own password and set a unique password for the account.</p>
+            <form @submit.prevent="resetAccount">
+                <label class="form-label">Account email</label>
+                <input v-model="resetForm.email" type="email" class="form-control mb-3" required />
+                <label class="form-label">New account password</label>
+                <input v-model="resetForm.newPassword" type="password" minlength="12" autocomplete="new-password" class="form-control mb-3" required />
+                <label class="form-label">Your administrator password</label>
+                <input v-model="resetForm.currentAdminPassword" type="password" autocomplete="current-password" class="form-control mb-3" required />
+                <button class="btn btn-dark" :disabled="resetBusy">Reset password</button>
+            </form>
+        </div>
+
         <!-- Supplier Requests Tab -->
         <div v-if="activeTab === 'Supplier Requests'">
             <div class="card border">
@@ -188,6 +203,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
+import client from '../../api/client'
 import {
   createStaff,
   changePassword,
@@ -196,7 +212,7 @@ import {
 } from '../../api/registration'
 
 const toast = useToast()
-const tabs = ['Create Staff', 'Change Password', 'Supplier Requests']
+const tabs = ['Create Staff', 'Change Password', 'Reset Account', 'Supplier Requests']
 const activeTab = ref('Create Staff')
 const requests = ref<any[]>([])
 const showReview = ref(false)
@@ -216,6 +232,24 @@ const passwordForm = ref({
 const reviewForm = ref({
   reviewNotes: '', portalPassword: ''
 })
+
+const resetForm = ref({ email: '', newPassword: '', currentAdminPassword: '' })
+const resetBusy = ref(false)
+
+const resetAccount = async () => {
+  if (resetBusy.value) return
+  resetBusy.value = true
+  try {
+    await client.post('/registration/admin-reset-password', resetForm.value)
+    toast.success('Account password reset')
+    resetForm.value = { email: '', newPassword: '', currentAdminPassword: '' }
+  } catch (e: any) {
+    toast.error(typeof e.response?.data === 'string' ? e.response.data : 'Reset failed. Check your administrator password.')
+  } finally {
+    resetForm.value.currentAdminPassword = ''
+    resetBusy.value = false
+  }
+}
 
 const pendingCount = computed(() =>
   requests.value.filter(r => r.status === 'Pending').length
