@@ -1,7 +1,8 @@
 ﻿import axios from 'axios'
 
 const client = axios.create({
-    baseURL: 'https://localhost:7219/api'
+    // Set VITE_API_URL for deployments outside local development.
+    baseURL: import.meta.env.VITE_API_URL || 'https://localhost:7219/api'
 })
 
 client.interceptors.request.use((config) => {
