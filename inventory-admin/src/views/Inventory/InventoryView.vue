@@ -1,6 +1,7 @@
 <template>
     <div class="p-4">
         <h4 class="fw-semibold mb-4">Inventory</h4>
+        <SmartReceiving @received="loadMovements" />
 
         <!-- Tabs -->
         <div class="d-flex gap-2 mb-4">
@@ -266,6 +267,7 @@
 </template>
 
 <script setup lang="ts">
+import SmartReceiving from "./SmartReceiving.vue"
 import { ref, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import { getStockMovements } from '../../api/orders'
