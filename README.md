@@ -1,6 +1,42 @@
 # InventorySystem
 
-Full-stack inventory and order management system with scanner-assisted receiving.
+Full-stack inventory and warehouse management system with scanner-assisted receiving, supplier shipment labels and purchase order reconciliation.
+
+![.NET](https://img.shields.io/badge/.NET-10-512BD4)
+![Vue](https://img.shields.io/badge/Vue-3-42b883)
+![Database](https://img.shields.io/badge/PostgreSQL-database-336791)
+
+## Highlights
+
+- Receive complete shipments by scanning a single structured QR label.
+- Register new products and quantities from structured shipment data.
+- Receive confirmed purchase orders using supplier-generated QR references.
+- Preview stock changes before committing; reject repeated shipment receipts.
+- Manage orders, stock movements, returns, suppliers and business reports.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[Warehouse operator] --> B[Vue administration panel]
+    S[Supplier] --> P[Supplier portal]
+    P --> C[ASP.NET Core API]
+    B --> C
+    C --> D[Identity and authorization]
+    C --> E[Inventory and receiving services]
+    E --> F[(PostgreSQL)]
+    D --> F
+    P --> G[Printable shipment QR]
+    G --> A
+```
+
+## Repository layout
+
+| Directory | Purpose |
+|---|---|
+| InventoryAPI | Backend controllers, services, models and migrations |
+| inventory-admin | Vue administration and supplier applications |
+| docs | Receiving test plan and release guidance |
 
 ## Stack
 
@@ -24,10 +60,29 @@ $env:Jwt__Key = "REPLACE_WITH_A_RANDOM_SECRET_OF_AT_LEAST_32_BYTES"
 $env:Jwt__Issuer = "InventoryAPI"
 $env:Jwt__Audience = "InventoryAdmin"
 dotnet ef database update --project InventoryAPI
-dotnet run --project InventoryAPI
 ```
 
-If EF CLI is not installed, install the matching .NET 10 version of dotnet-ef. Role seeding occurs on startup; provision the first administrator securely before use. No default administrator credentials are supplied.
+If EF CLI is not installed, install the matching .NET 10 version of dotnet-ef. Trust the local HTTPS certificate with `dotnet dev-certs https --trust` if necessary.
+
+### First administrator
+
+Before starting the backend for the first time, set the following environment variables in the same PowerShell session. Use your own email and a strong, unique password. The bootstrap runs only if no administrator exists.
+
+```powershell
+$env:BootstrapAdmin__Email = "admin@example.com"
+$secure = Read-Host "First administrator password" -AsSecureString
+$env:BootstrapAdmin__Password = [System.Net.NetworkCredential]::new("", $secure).Password
+dotnet run --project InventoryAPI --launch-profile https
+```
+
+After creating the account, stop the backend, remove both bootstrap variables and restart.
+
+```powershell
+Remove-Item Env:BootstrapAdmin__Password, Env:BootstrapAdmin__Email
+dotnet run --project InventoryAPI --launch-profile https
+```
+
+No default administrator credentials are supplied.
 
 In another terminal:
 
