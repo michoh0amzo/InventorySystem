@@ -4,7 +4,7 @@
         <nav class="d-flex flex-column p-0" style="width:220px; background:#1a1a1a; flex-shrink:0;">
             <!-- Logo -->
             <div class="d-flex align-items-center gap-2 px-3 py-4" style="border-bottom:1px solid #2a2a2a;">
-                <span style="color:#fff; font-weight:600; font-size:16px;">Inventory</span>
+                <span style="color:#fff; font-weight:600; font-size:16px;">InventorySystem</span>
                 <span class="badge ms-auto" style="background:#2a2a2a; color:#888; font-size:10px;">
                     {{ auth.user?.role }}
                 </span>
@@ -197,8 +197,6 @@
 
         const adminOnly = [
             { to: '/suppliers', label: 'Suppliers', icon: '🚚' },
-            { to: '/departments', label: 'Departments', icon: '🏢' },
-            { to: '/brands', label: 'Brands', icon: '🏷️' },
             { to: '/promotions', label: 'Promotions', icon: '🎯' },
             { to: '/bundles', label: 'Bundles', icon: '🎁' },
             { to: '/staff', label: 'Staff & Access', icon: '👤' },
