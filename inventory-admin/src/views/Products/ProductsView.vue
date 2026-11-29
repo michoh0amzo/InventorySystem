@@ -404,6 +404,7 @@
     const filterCategory = ref<number | undefined>()
     const filterSupplier = ref<number | undefined>()
     let searchTimeout: ReturnType<typeof setTimeout>
+    let productRequestId = 0
 
     // Scanner
     const showScanner = ref(false)
@@ -454,26 +455,30 @@
 
     const onSearch = () => {
         clearTimeout(searchTimeout)
+        // Ignore responses from searches that are no longer current.
+        productRequestId++
         searchTimeout = setTimeout(() => { page.value = 1; loadProducts() }, 400)
     }
 
     // Load data
     const loadProducts = async () => {
+        const requestId = ++productRequestId
         loading.value = true
         try {
             const res = await getProducts({
-                search: search.value || undefined,
+                search: search.value.trim() || undefined,
                 categoryId: filterCategory.value,
                 supplierId: filterSupplier.value,
                 page: page.value,
                 pageSize: 15
             })
+            if (requestId !== productRequestId) return
             pagedResult.value = res.data
             products.value = res.data.items
         } catch {
-            toast.error('Failed to load products')
+            if (requestId === productRequestId) toast.error('Failed to load products')
         } finally {
-            loading.value = false
+            if (requestId === productRequestId) loading.value = false
         }
     }
 
