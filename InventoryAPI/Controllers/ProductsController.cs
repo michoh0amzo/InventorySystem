@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace InventoryAPI.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Staff")]
     [Route("api/[controller]")]
     [ApiController]
     public class ProductsController : ControllerBase
