@@ -137,4 +137,29 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+// First-run administrator setup; credentials come from local configuration.
+using (var scope = app.Services.CreateScope())
+{
+    var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+    var email = app.Configuration["BootstrapAdmin:Email"];
+    var password = app.Configuration["BootstrapAdmin:Password"];
+    if (!string.IsNullOrWhiteSpace(email) && !string.IsNullOrWhiteSpace(password)
+        && !(await users.GetUsersInRoleAsync("Admin")).Any())
+    {
+        if (await users.FindByEmailAsync(email) != null)
+            throw new InvalidOperationException("Bootstrap administrator email is already registered.");
+        var admin = new IdentityUser { UserName = email, Email = email };
+        var result = await users.CreateAsync(admin, password);
+        if (!result.Succeeded)
+            throw new InvalidOperationException("Administrator setup failed: " +
+                string.Join(", ", result.Errors.Select(e => e.Description)));
+        var roleResult = await users.AddToRoleAsync(admin, "Admin");
+        if (!roleResult.Succeeded)
+        {
+            await users.DeleteAsync(admin);
+            throw new InvalidOperationException("Administrator role assignment failed.");
+        }
+    }
+}
+
 app.Run();
