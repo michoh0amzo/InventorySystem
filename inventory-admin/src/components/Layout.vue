@@ -189,6 +189,7 @@
             { to: '/', label: 'Dashboard', icon: '📊' },
             { to: '/products', label: 'Products', icon: '📦' },
             { to: '/orders', label: 'Orders', icon: '🛒' },
+            { to: '/receiving', label: 'Smart Receiving', icon: '▦' },
             { to: '/inventory', label: 'Inventory', icon: '📋' },
             { to: '/customers', label: 'Customers', icon: '👥' },
             { to: '/departments', label: 'Departments', icon: '🏢' },
@@ -292,8 +293,10 @@
 
     onMounted(async () => {
         await loadNotifications()
-        const res = await getSuppliers()
-        suppliers.value = res.data
+        try {
+            const res = await getSuppliers()
+            suppliers.value = res.data
+        } catch { suppliers.value = [] }
         pollInterval = setInterval(loadNotifications, 5 * 60 * 1000)
         document.addEventListener('click', handleClickOutside)
     })
