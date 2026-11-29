@@ -1,0 +1,63 @@
+# InventorySystem
+
+Full-stack inventory and order management system with scanner-assisted receiving.
+
+## Stack
+
+- ASP.NET Core (.NET 10), EF Core, PostgreSQL
+- Vue 3, TypeScript, Vite, Bootstrap
+- ASP.NET Identity and JWT authentication
+
+## Modules
+
+Products, categories, brands, departments, suppliers, customers, orders, purchase orders, returns, promotions, bundles, reporting, notifications and supplier portal.
+
+## Local setup
+
+Install the .NET 10 SDK, PostgreSQL and Node.js 22.12+ (or a compatible version supported by the frontend).
+
+Create an empty PostgreSQL database and configure the backend using local environment variables. Do not commit credentials.
+
+```powershell
+$env:ConnectionStrings__DefaultConnection = "Host=localhost;Database=inventory;Username=YOUR_USER;Password=YOUR_PASSWORD"
+$env:Jwt__Key = "REPLACE_WITH_A_RANDOM_SECRET_OF_AT_LEAST_32_BYTES"
+$env:Jwt__Issuer = "InventoryAPI"
+$env:Jwt__Audience = "InventoryAdmin"
+dotnet tool restore
+dotnet ef database update --project InventoryAPI
+dotnet run --project InventoryAPI
+```
+
+If EF CLI is not installed, install the matching .NET 10 version of dotnet-ef. Role seeding occurs on startup; provision the first administrator securely before use. No default administrator credentials are supplied.
+
+In another terminal:
+
+```sh
+cd inventory-admin
+npm ci
+npm run dev
+```
+
+Set VITE_API_URL in a local .env file if the backend URL differs from https://localhost:7219/api.
+
+## Smart receiving
+
+Use a keyboard-wedge 2D USB/Bluetooth scanner configured to send Enter after each scan. Open Inventory, focus the scanner field, scan, review and confirm.
+
+- A known standard barcode receives one unit.
+- A structured shipment QR can register new products and receive multiple product lines.
+- Receipt identifiers must be globally unique. Repeated structured receipts are rejected.
+- Existing product master data is not overwritten by a receipt.
+- Unknown standard barcodes require registration or a complete structured QR.
+
+Example QR payload (use only test data):
+
+```json
+{"version":1,"receiptId":"TEST-DEL-001","items":[{"barcode":"DEMO-CBL-01","sku":"CBL-01","name":"USB-C Cable","quantity":100,"sellingPrice":8.00,"description":"2m cable"}]}
+```
+
+Optional fields per line: categoryId, supplierId, brandId, departmentId. These must reference existing records. Price is the selling price, not purchase cost.
+
+## Release status
+
+Release candidate under development. Build, database integration, role authorization, concurrent receiving, supplier label generation and physical scanner testing are required before production use. Password reset is disabled until secure email delivery is configured.
