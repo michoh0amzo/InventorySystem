@@ -83,8 +83,14 @@
                         </p>
                     </div>
 
+                    <!-- Shipment label for confirmed orders -->
+                    <div v-if="po.status === 'Pending' && po.supplierConfirmed === true" class="border-top pt-3 mb-3">
+                        <button class="btn btn-dark btn-sm" @click="printLabel(po)">Print shipment QR</button>
+                        <button class="btn btn-outline-secondary btn-sm ms-2" @click="copyLabel(po.id)">Copy shipment reference</button>
+                    </div>
+
                     <!-- Confirm / Reject form (only for pending unconfirmed POs) -->
-                    <div v-if="po.status === 'Pending' && po.supplierConfirmed === null || po.supplierConfirmed === undefined"
+                    <div v-if="po.status === 'Pending' && (po.supplierConfirmed === null || po.supplierConfirmed === undefined)"
                          class="border-top pt-3">
                         <p class="fw-medium mb-2" style="font-size:13px;">Respond to this order:</p>
                         <div class="row g-2 mb-2">
@@ -173,6 +179,39 @@
             toast.error('Failed to respond to order')
         } finally {
             confirming.value = null
+        }
+    }
+
+    // Generate labels locally; no shipment data is sent to an external QR service.
+    const copyLabel = async (id: number) => {
+        try {
+            await navigator.clipboard.writeText(`INV-PO:${id}`)
+            toast.success('Shipment reference copied')
+        } catch {
+            toast.error('Clipboard unavailable')
+        }
+    }
+
+    const printLabel = async (po: SupplierPurchaseOrder) => {
+        const popup = window.open('', '_blank', 'width=600,height=500')
+        if (!popup) { toast.error('Allow popups to print labels'); return }
+        try {
+            const { shipmentQrSvg } = await import('../../utils/shipmentQr')
+            const doc = popup.document
+            doc.title = 'Shipment PO-' + po.id
+            const heading = doc.createElement('h1')
+            heading.textContent = 'InventorySystem | PO #' + po.id
+            const qr = doc.createElement('div')
+            qr.innerHTML = shipmentQrSvg('INV-PO:' + po.id)
+            const details = doc.createElement('p')
+            details.textContent = 'Total units: ' + po.items.reduce((sum, item) => sum + item.quantity, 0)
+            doc.body.style.cssText = 'font-family:Arial,sans-serif;text-align:center;padding:24px'
+            doc.body.append(heading, qr, details)
+            popup.focus()
+            popup.print()
+        } catch {
+            popup.close()
+            toast.error('Unable to create label')
         }
     }
 
