@@ -1,4 +1,7 @@
-﻿using System.Security.Claims;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Security.Claims;
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using InventoryAPI.DTOs;
@@ -71,6 +74,35 @@ namespace InventoryAPI.Controllers
             return Ok(new { message = dto.Approved ? "Supplier approved and portal account created." : "Request rejected." });
         }
 
+        public record AdminResetDTO([Required, EmailAddress] string Email,
+            [Required, MinLength(12)] string NewPassword,
+            [Required] string CurrentAdminPassword);
+
+        // Reset a staff or supplier password after verifying the administrator.
+        [EnableRateLimiting("account")]
+        [HttpPost("admin-reset-password")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> AdminResetPassword(
+            [FromBody] AdminResetDTO dto, [FromServices] UserManager<IdentityUser> users)
+        {
+            var admin = await users.GetUserAsync(User);
+            if (admin == null || !await users.IsInRoleAsync(admin, "Admin") ||
+                !await users.CheckPasswordAsync(admin, dto.CurrentAdminPassword))
+                return Forbid();
+
+            var target = await users.FindByEmailAsync(dto.Email.Trim());
+            if (target == null) return NotFound("Account not found.");
+            var roles = await users.GetRolesAsync(target);
+            if (roles.Contains("Admin") || (!roles.Contains("Staff") && !roles.Contains("Supplier")))
+                return BadRequest("Only staff and supplier accounts can be reset here.");
+
+            var token = await users.GeneratePasswordResetTokenAsync(target);
+            var result = await users.ResetPasswordAsync(target, token, dto.NewPassword);
+            if (!result.Succeeded)
+                return BadRequest(string.Join(", ", result.Errors.Select(e => e.Description)));
+            return Ok(new { message = "Password reset successfully." });
+        }
+
         // PUT: api/registration/change-password
         // Authenticated — change own password
         [HttpPut("change-password")]
@@ -88,12 +120,11 @@ namespace InventoryAPI.Controllers
         // POST: api/registration/forgot-password
         // Public — request password reset token
         [HttpPost("forgot-password")]
-        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDTO dto)
+        public IActionResult ForgotPassword([FromBody] ForgotPasswordDTO dto)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
-            var (success, token) = await _service.ForgotPasswordAsync(dto);
-            // In production: send email. For now return token for testing
-            return Ok(new { message = "If this email exists you will receive a reset token.", token });
+            // Reset delivery must be configured before enabling this endpoint.
+            return StatusCode(503, new { message = "Password reset is currently unavailable. Contact an administrator." });
         }
 
         // POST: api/registration/reset-password

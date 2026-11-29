@@ -73,6 +73,8 @@ namespace InventoryAPI.Services
 
         public async Task<(bool Success, string? Error)> ReceiveAsync(int id, CancellationToken ct)
         {
+            // Match the isolation used by QR receiving to prevent double receipt.
+            await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
             var purchaseOrder = await _context.PurchaseOrders
                 .Include(po => po.Items)
                 .FirstOrDefaultAsync(po => po.Id == id, ct);
@@ -97,6 +99,8 @@ namespace InventoryAPI.Services
             foreach (var item in purchaseOrder.Items)
             {
                 var product = products.First(p => p.Id == item.ProductId);
+                if (item.Quantity <= 0 || (long)product.Stock + item.Quantity > int.MaxValue)
+                    return (false, "Invalid incoming quantity or stock limit exceeded.");
                 product.Stock += item.Quantity;
 
                 stockMovements.Add(new StockMovement
@@ -112,7 +116,14 @@ namespace InventoryAPI.Services
             purchaseOrder.ReceivedDate = DateTime.UtcNow;
 
             _context.StockMovements.AddRange(stockMovements);
-            await _context.SaveChangesAsync(ct);
+            try
+            {
+                await _context.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+            }
+            catch (DbUpdateException) { return (false, "Order or stock changed. Refresh and try again."); }
+            catch (Npgsql.PostgresException ex) when (ex.SqlState == "40001")
+            { return (false, "Concurrent stock update. Refresh and try again."); }
 
             return (true, null);
         }

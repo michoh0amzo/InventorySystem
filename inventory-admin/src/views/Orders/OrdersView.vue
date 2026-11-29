@@ -305,7 +305,7 @@
                                             {{ fmtMoney((item.customPrice ?? getProductPrice(item.productId)) * item.quantity) }}
                                         </td>
                                         <td>
-                                            <button class="btn btn-sm btn-outline-danger" @click="newOrder.value.items.splice(i, 1)">✕</button>
+                                            <button class="btn btn-sm btn-outline-danger" @click="newOrder.items.splice(i, 1)">✕</button>
                                         </td>
                                     </tr>
                                 </tbody>

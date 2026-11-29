@@ -12,3 +12,18 @@ InventoryAPI/appsettings.Development.json
 **/.env.local
 .DS_Store
 Thumbs.db
+
+# Local configuration and database exports
+**/appsettings.*.json
+!InventoryAPI/appsettings.Example.json
+**/.env.*
+!**/.env.example
+*.pfx
+*.p12
+*.pem
+*.key
+*.sql
+*.dump
+*.backup
+*.db
+*.sqlite

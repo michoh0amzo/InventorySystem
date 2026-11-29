@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using InventoryAPI.Controllers;
 using InventoryAPI.Data;
 using InventoryAPI.Services;
@@ -45,9 +46,9 @@ builder.Services.AddCors(options =>
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 {
     options.Password.RequireDigit = true;
-    options.Password.RequiredLength = 6;
-    options.Password.RequireNonAlphanumeric = false;
-    options.Password.RequireUppercase = false;
+    options.Password.RequiredLength = 12;
+    options.Password.RequireNonAlphanumeric = true;
+    options.Password.RequireUppercase = true;
 })
 .AddEntityFrameworkStores<AppDbContext>()
 .AddDefaultTokenProviders();
@@ -75,6 +76,21 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization();
 
+// Limit repeated login and password-reset attempts by client address.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = 429;
+    options.AddPolicy("account", context =>
+        System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
+
 // Services
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProductService, ProductService>();
@@ -92,7 +108,6 @@ builder.Services.AddHostedService<LowStockBackgroundService>();
 builder.Services.AddScoped<IPromotionService, PromotionService>();
 builder.Services.AddScoped<IBundleService, BundleService>();
 builder.Services.AddScoped<ISupplierPortalService, SupplierPortalService>();
-builder.Services.AddScoped<IBundleService, BundleService>();
 builder.Services.AddScoped<IRegistrationService, RegistrationService>();
 
 var app = builder.Build();
@@ -107,6 +122,7 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseCors("AdminPanel");
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
 
@@ -118,6 +134,31 @@ using (var scope = app.Services.CreateScope())
     {
         if (!await roleManager.RoleExistsAsync(role))
             await roleManager.CreateAsync(new IdentityRole(role));
+    }
+}
+
+// First-run administrator setup; credentials come from local configuration.
+using (var scope = app.Services.CreateScope())
+{
+    var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+    var email = app.Configuration["BootstrapAdmin:Email"];
+    var password = app.Configuration["BootstrapAdmin:Password"];
+    if (!string.IsNullOrWhiteSpace(email) && !string.IsNullOrWhiteSpace(password)
+        && !(await users.GetUsersInRoleAsync("Admin")).Any())
+    {
+        if (await users.FindByEmailAsync(email) != null)
+            throw new InvalidOperationException("Bootstrap administrator email is already registered.");
+        var admin = new IdentityUser { UserName = email, Email = email };
+        var result = await users.CreateAsync(admin, password);
+        if (!result.Succeeded)
+            throw new InvalidOperationException("Administrator setup failed: " +
+                string.Join(", ", result.Errors.Select(e => e.Description)));
+        var roleResult = await users.AddToRoleAsync(admin, "Admin");
+        if (!roleResult.Succeeded)
+        {
+            await users.DeleteAsync(admin);
+            throw new InvalidOperationException("Administrator role assignment failed.");
+        }
     }
 }
 

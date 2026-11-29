@@ -1,6 +1,7 @@
 <template>
     <div class="p-4">
         <h4 class="fw-semibold mb-4">Inventory</h4>
+        <RouterLink to="/receiving" class="btn btn-outline-dark btn-sm mb-3">Open Smart Receiving</RouterLink>
 
         <!-- Tabs -->
         <div class="d-flex gap-2 mb-4">

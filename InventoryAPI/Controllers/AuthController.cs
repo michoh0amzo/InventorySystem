@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Mvc;
 using InventoryAPI.DTOs;
 using InventoryAPI.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -17,6 +18,7 @@ namespace InventoryAPI.Controllers
         }
 
         // POST: api/auth/register
+        [Authorize(Roles = "Admin")]
         [HttpPost("register")]
         public async Task<ActionResult<AuthResponseDTO>> Register([FromBody] RegisterDTO dto)
         {
@@ -31,6 +33,7 @@ namespace InventoryAPI.Controllers
         }
 
         // POST: api/auth/login
+        [EnableRateLimiting("account")]
         [HttpPost("login")]
         public async Task<ActionResult<AuthResponseDTO>> Login([FromBody] LoginDTO dto)
         {

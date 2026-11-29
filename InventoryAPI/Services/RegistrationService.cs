@@ -127,46 +127,45 @@ namespace InventoryAPI.Services
             if (request.Status != SupplierRequestStatus.Pending)
                 return (false, "This request has already been reviewed.");
 
-            request.Status = dto.Approved
-                ? SupplierRequestStatus.Approved
-                : SupplierRequestStatus.Rejected;
-            request.ReviewedAt = DateTime.UtcNow;
-            request.ReviewNotes = dto.ReviewNotes;
+            // Require a unique password before approving a supplier.
+            if (dto.Approved && (string.IsNullOrWhiteSpace(dto.PortalPassword) || dto.PortalPassword.Length < 12))
+                return (false, "A unique password of at least 12 characters is required.");
 
+            // Keep the supplier record, portal account and approval together.
+            await using var transaction = await _db.Database.BeginTransactionAsync();
             if (dto.Approved)
             {
-                // Create supplier record
-                var supplier = new Supplier
+                var user = new IdentityUser
+                {
+                    UserName = request.Email,
+                    Email = request.Email
+                };
+                var result = await _userManager.CreateAsync(user, dto.PortalPassword!);
+                if (!result.Succeeded)
+                    return (false, string.Join(", ", result.Errors.Select(e => e.Description)));
+
+                var roleResult = await _userManager.AddToRoleAsync(user, "Supplier");
+                if (!roleResult.Succeeded)
+                    return (false, string.Join(", ", roleResult.Errors.Select(e => e.Description)));
+
+                _db.Suppliers.Add(new Supplier
                 {
                     Name = request.CompanyName,
                     ContactPerson = request.ContactPerson,
                     Email = request.Email,
                     Phone = request.Phone,
-                    Address = request.Address
-                };
-                _db.Suppliers.Add(supplier);
-                await _db.SaveChangesAsync();
-
-                // Create portal account
-                var password = dto.PortalPassword ?? "Supplier123!";
-                var user = new IdentityUser
-                {
-                    UserName = request.CompanyName.Replace(" ", "").ToLower(),
-                    Email = request.Email
-                };
-
-                var result = await _userManager.CreateAsync(user, password);
-                if (result.Succeeded)
-                {
-                    await _userManager.AddToRoleAsync(user, "Supplier");
-                    supplier.PortalUserId = user.Id;
-                    await _db.SaveChangesAsync();
-                }
+                    Address = request.Address,
+                    PortalUserId = user.Id
+                });
             }
-            else
-            {
-                await _db.SaveChangesAsync();
-            }
+
+            request.Status = dto.Approved
+                ? SupplierRequestStatus.Approved
+                : SupplierRequestStatus.Rejected;
+            request.ReviewedAt = DateTime.UtcNow;
+            request.ReviewNotes = dto.ReviewNotes;
+            await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             return (true, null);
         }

@@ -22,11 +22,16 @@ namespace InventoryAPI.Services
                 .Include(p => p.Supplier)
                 .AsQueryable();
 
+            // Match partial names and identifiers without case sensitivity.
             if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim().Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
+                var pattern = "%" + term + "%";
                 query = query.Where(p =>
-                    p.Name.Contains(search) ||
-                    (p.SKU != null && p.SKU.Contains(search)) ||
-                    (p.Barcode != null && p.Barcode.Contains(search)));
+                    EF.Functions.ILike(p.Name, pattern, @"\") ||
+                    (p.SKU != null && EF.Functions.ILike(p.SKU, pattern, @"\")) ||
+                    (p.Barcode != null && EF.Functions.ILike(p.Barcode, pattern, @"\")));
+            }
 
             if (categoryId.HasValue)
                 query = query.Where(p => p.CategoryId == categoryId.Value);
@@ -38,6 +43,7 @@ namespace InventoryAPI.Services
 
             var items = await query
                 .OrderBy(p => p.Name)
+                .ThenBy(p => p.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync(ct);
@@ -149,7 +155,7 @@ namespace InventoryAPI.Services
             {
                 _context.StockMovements.Add(new StockMovement
                 {
-                    ProductId = product.Id,
+                    Product = product,
                     QuantityChanged = dto.InitialStock,
                     Date = DateTime.UtcNow,
                     Reason = "Initial Stock — Barcode Registration"

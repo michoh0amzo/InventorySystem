@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace InventoryAPI.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Staff")]
     [Route("api/[controller]")]
     [ApiController]
     public class ProductsController : ControllerBase
@@ -60,6 +60,7 @@ namespace InventoryAPI.Controllers
         }
 
         // POST: api/products/barcode/register
+        [Authorize(Roles = "Admin,Staff")]
         [HttpPost("barcode/register")]
         public async Task<ActionResult<Product>> RegisterByBarcode(
             [FromBody] BarcodeRegisterDTO dto, CancellationToken ct)
@@ -88,6 +89,7 @@ namespace InventoryAPI.Controllers
         }
 
         // POST: api/products
+        [Authorize(Roles = "Admin,Staff")]
         [HttpPost]
         public async Task<ActionResult<Product>> CreateProduct(
             Product product, CancellationToken ct)
@@ -100,6 +102,7 @@ namespace InventoryAPI.Controllers
         }
 
         // PUT: api/products/5
+        [Authorize(Roles = "Admin,Staff")]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateProduct(
             int id, Product product, CancellationToken ct)

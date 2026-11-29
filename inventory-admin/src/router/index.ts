@@ -25,6 +25,7 @@ const router = createRouter({
                 { path: '', component: () => import('../views/Dashboard/DashboardView.vue') },
                 { path: 'products', component: () => import('../views/Products/ProductsView.vue') },
                 { path: 'orders', component: () => import('../views/Orders/OrdersView.vue') },
+                { path: 'receiving', component: () => import('../views/Inventory/ReceivingView.vue') },
                 { path: 'inventory', component: () => import('../views/Inventory/InventoryView.vue') },
                 { path: 'customers', component: () => import('../views/Customers/CustomersView.vue') },
                 {
@@ -70,13 +71,15 @@ router.beforeEach((to) => {
 
     if (to.meta.guest && auth.isAuthenticated) {
         if (auth.isSupplier) return '/supplier'
-        if (auth.isViewer) return '/login'
+        if (auth.isViewer) return true
         return '/'
     }
 
     // Block viewers and customers entirely from admin panel
-    if (to.meta.staffOrAdmin && auth.isViewer)
+    if (to.meta.staffOrAdmin && auth.isViewer) {
+        auth.logout()
         return '/login'
+    }
 
     // Block suppliers from admin panel
     if (to.meta.staffOrAdmin && auth.isSupplier)

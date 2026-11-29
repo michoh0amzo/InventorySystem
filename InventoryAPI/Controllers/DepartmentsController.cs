@@ -7,7 +7,7 @@ namespace InventoryAPI.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize]
+    [Authorize(Roles = "Admin,Staff")]
     public class DepartmentsController : ControllerBase
     {
         private readonly IDepartmentService _service;
