@@ -45,9 +45,9 @@ builder.Services.AddCors(options =>
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 {
     options.Password.RequireDigit = true;
-    options.Password.RequiredLength = 6;
-    options.Password.RequireNonAlphanumeric = false;
-    options.Password.RequireUppercase = false;
+    options.Password.RequiredLength = 12;
+    options.Password.RequireNonAlphanumeric = true;
+    options.Password.RequireUppercase = true;
 })
 .AddEntityFrameworkStores<AppDbContext>()
 .AddDefaultTokenProviders();
@@ -92,7 +92,6 @@ builder.Services.AddHostedService<LowStockBackgroundService>();
 builder.Services.AddScoped<IPromotionService, PromotionService>();
 builder.Services.AddScoped<IBundleService, BundleService>();
 builder.Services.AddScoped<ISupplierPortalService, SupplierPortalService>();
-builder.Services.AddScoped<IBundleService, BundleService>();
 builder.Services.AddScoped<IRegistrationService, RegistrationService>();
 
 var app = builder.Build();
